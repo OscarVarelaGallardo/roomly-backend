@@ -50,7 +50,6 @@ public class PropertyService {
             Pageable pageable
     ) {
         Specification<Property> spec = (root, query, cb) -> cb.conjunction();
-        //Specification<Property> spec = Specification.where((Specification<Property>) null);
 
         if (city != null) {
             spec = spec.and(PropertySpecification.hasCity(city));
@@ -90,9 +89,11 @@ public class PropertyService {
         Property property = propertyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Property not found"));
 
-        if (!property.getUser().getId().equals(userId)) {
-            throw new ForbiddenException("You cannot update this property");
+        if (property.getUser() == null || !property.getUser().getId().equals(userId)) {
+            throw new ForbiddenException("You cannot modify this property");
         }
+
+
 
         property.setTitle(request.getTitle());
         property.setDescription(request.getDescription());
