@@ -3,16 +3,20 @@ package com.roomly.app.properties.service;
 import com.roomly.app.exceptions.ForbiddenException;
 import com.roomly.app.exceptions.ResourceNotFoundException;
 import com.roomly.app.properties.dto.CreatePropertyRequest;
+import com.roomly.app.properties.dto.PageResponse;
 import com.roomly.app.properties.dto.PropertyResponse;
 import com.roomly.app.properties.model.Property;
 import com.roomly.app.properties.repository.PropertyRepository;
+import com.roomly.app.properties.specification.PropertySpecification;
 import com.roomly.app.users.model.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -38,13 +42,43 @@ public class PropertyService {
         );
     }
 
-    public List<PropertyResponse> getAllProperties() {
-        return propertyRepository.findAll().stream()
+
+    public PageResponse<PropertyResponse> getAllProperties(
+            String city,
+            Double minPrice,
+            Double maxPrice,
+            Pageable pageable
+    ) {
+        Specification<Property> spec = (root, query, cb) -> cb.conjunction();
+        //Specification<Property> spec = Specification.where((Specification<Property>) null);
+
+        if (city != null) {
+            spec = spec.and(PropertySpecification.hasCity(city));
+        }
+
+        if (minPrice != null) {
+            spec = spec.and(PropertySpecification.hasMinPrice(minPrice));
+        }
+
+        if (maxPrice != null) {
+            spec = spec.and(PropertySpecification.hasMaxPrice(maxPrice));
+        }
+
+        Page<Property> page = propertyRepository.findAll(spec, pageable);
+
+        List<PropertyResponse> content = page.getContent()
+                .stream()
                 .map(this::mapToResponse)
                 .toList();
 
+        return new PageResponse<>(
+                content,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
     }
-
 
     public PropertyResponse getById(Long id) {
         Property property = propertyRepository.findById(id)
@@ -77,6 +111,7 @@ public class PropertyService {
 
         propertyRepository.delete(property);
     }
+
 
     private PropertyResponse mapToResponse(Property property) {
         return new PropertyResponse(

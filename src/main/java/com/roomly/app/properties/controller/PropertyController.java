@@ -1,16 +1,18 @@
 package com.roomly.app.properties.controller;
 
 import com.roomly.app.properties.dto.CreatePropertyRequest;
+import com.roomly.app.properties.dto.PageResponse;
 import com.roomly.app.properties.dto.PropertyResponse;
 import com.roomly.app.properties.model.Property;
 import com.roomly.app.properties.service.PropertyService;
 import com.roomly.app.users.model.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 @RestController
 @RequestMapping("/api/properties")
@@ -26,9 +28,16 @@ public class PropertyController {
         return  propertyService.createProperty(request, user);
     }
 
+
+
     @GetMapping
-    public List<PropertyResponse> getAll() {
-        return propertyService.getAllProperties();
+    public PageResponse<PropertyResponse> getAllProperties(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice,
+            Pageable pageable
+    ) {
+        return propertyService.getAllProperties(city, minPrice, maxPrice,pageable);
     }
 
     @GetMapping("/{id}")
@@ -47,12 +56,14 @@ public class PropertyController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(
+    public ResponseEntity<Void> delete(
             @PathVariable Long id,
             Authentication authentication
     ) {
         User user = (User) authentication.getPrincipal();
         propertyService.delete(id, user.getId());
+
+        return ResponseEntity.noContent().build(); // 204
     }
 }
 
